@@ -1,0 +1,1103 @@
+<!DOCTYPE html>
+<html lang="pt-br" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>RSMods Brasil - Premium Mods</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-database-compat.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; -webkit-tap-highlight-color: transparent; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .animate-slide-up { animation: slideUp 0.3s ease-out; }
+        @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+        .file-input-wrapper { position: relative; overflow: hidden; display: inline-block; width: 100%; }
+        .file-input-wrapper input[type=file] { position: absolute; left: 0; top: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+        .vote-btn-active-up { background-color: #22c55e !important; color: white !important; }
+        .vote-btn-active-down { background-color: #ef4444 !important; color: white !important; }
+        .ad-container { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); border-radius: 1.5rem; padding: 1rem; margin: 1rem 0; text-align: center; color: white; }
+        .safety-bar { height: 8px; border-radius: 4px; background: #e5e7eb; overflow: hidden; }
+        .safety-bar-fill { height: 100%; border-radius: 4px; transition: width 0.3s ease; }
+        .sync-indicator { position: fixed; top: 10px; right: 10px; z-index: 1000; background: #22c55e; color: white; padding: 6px 12px; border-radius: 20px; font-size: 10px; font-weight: bold; text-transform: uppercase; letter-spacing: 1px; box-shadow: 0 2px 8px rgba(0,0,0,0.2); display: flex; align-items: center; gap: 6px; }
+        .sync-indicator.offline { background: #ef4444; }
+        .sync-pulse { width: 8px; height: 8px; background: white; border-radius: 50%; animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+        .apk-url-row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; flex-wrap: wrap; }
+        .image-preview-box { width: 200px; height: 200px; object-fit: cover; border-radius: 1.5rem; background: #f3f4f6; display: flex; align-items: center; justify-content: center; }
+        .test-btn { background: #3b82f6; color: white; font-size: 10px; padding: 4px 10px; border-radius: 12px; font-weight: 900; text-transform: uppercase; cursor: pointer; }
+        .apk-tested { border-left: 3px solid #22c55e; }
+        .apk-not-tested { border-left: 3px solid #f59e0b; }
+        .text-clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+        .text-clamp-3 { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+        .desc-box { word-break: break-word; overflow-wrap: break-word; hyphens: auto; }
+        .dark body, .dark #mainBody { background-color: #0f172a !important; color: #f9fafb !important; }
+        .dark .bg-white { background-color: #111827 !important; border-color: #374151 !important; }
+        .dark .bg-gray-50 { background-color: #0f172a !important; }
+        .dark .bg-gray-100 { background-color: #1f2937 !important; }
+        .dark input, .dark select, .dark textarea { background-color: #1f2937 !important; color: #f9fafb !important; border-color: #4b5563 !important; }
+        .dark nav.bg-white\/95 { background-color: #111827 !important; border-color: #374151 !important; }
+    </style>
+</head>
+<body class="bg-gray-50 text-gray-900 pb-24 transition-colors duration-300" id="mainBody">
+
+    <div id="syncIndicator" class="sync-indicator"><div class="sync-pulse"></div><span id="syncText">Conectando...</span></div>
+
+    <div id="sidebar" class="fixed inset-y-0 left-0 w-80 z-[300] transition-transform duration-300 -translate-x-full bg-white border-r border-gray-100 shadow-2xl overflow-y-auto">
+        <div class="bg-[#22c55e] p-8 text-white">
+            <i data-lucide="shield-check" class="w-10 h-10 mb-4"></i>
+            <h2 class="text-2xl font-black italic uppercase tracking-tighter" id="siteTitle">RSMods Brasil</h2>
+            <p class="text-[9px] font-bold opacity-60 uppercase tracking-[0.2em]" id="sidebarSubtitle">Segurança Garantida</p>
+        </div>
+        <div class="p-4 space-y-1">
+            <button onclick="openPanel('notifications')" class="w-full flex items-center gap-4 p-4 rounded-2xl font-bold text-sm hover:bg-[#22c55e]/10 transition-all text-gray-600"><i data-lucide="bell" class="w-5 h-5"></i> <span id="menuNotif">Notificações</span></button>
+            <button onclick="openPanel('settings')" class="w-full flex items-center gap-4 p-4 rounded-2xl font-bold text-sm hover:bg-[#22c55e]/10 transition-all text-gray-600"><i data-lucide="settings" class="w-5 h-5"></i> <span id="menuSettings">Configurações</span></button>
+            <button onclick="openPanel('support')" class="w-full flex items-center gap-4 p-4 rounded-2xl font-bold text-sm hover:bg-[#22c55e]/10 transition-all text-gray-600"><i data-lucide="help-circle" class="w-5 h-5"></i> <span id="menuSupport">Suporte Técnico</span></button>
+            <button onclick="openPanel('about')" class="w-full flex items-center gap-4 p-4 rounded-2xl font-bold text-sm hover:bg-[#22c55e]/10 transition-all text-gray-600"><i data-lucide="info" class="w-5 h-5"></i> <span id="menuAbout">Sobre o RSMods</span></button>
+        </div>
+    </div>
+    <div id="sidebarOverlay" class="fixed inset-0 bg-black/40 z-[290] hidden backdrop-blur-sm" onclick="toggleSidebar()"></div>
+
+    <header class="bg-[#22c55e] text-white p-4 sticky top-0 z-50 shadow-lg">
+        <div class="max-w-xl mx-auto flex items-center justify-between mb-4">
+            <div class="flex items-center gap-3">
+                <button onclick="toggleSidebar()" class="p-1 active:scale-90 transition-transform"><i data-lucide="menu" class="w-7 h-7"></i></button>
+                <h1 class="text-2xl font-black italic tracking-tighter uppercase" id="headerTitle">RSMods</h1>
+            </div>
+        </div>
+        <div class="max-w-xl mx-auto relative">
+            <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Procurar apps e mods seguros..." class="w-full bg-white/20 rounded-2xl py-3.5 px-12 outline-none text-sm font-bold placeholder-white/70 text-white focus:bg-white/30 transition-all">
+            <i data-lucide="search" class="absolute left-4 top-4 text-white/70 w-[18px] h-[18px]"></i>
+        </div>
+    </header>
+
+    <div class="bg-[#22c55e] flex justify-around py-3 max-w-xl mx-auto border-t border-white/10 shadow-md">
+        <button onclick="switchTab('home')" id="tab-home" class="tab-btn text-[10px] font-black uppercase tracking-widest px-4 pb-1 text-white border-b-2 border-white">DESTAQUE</button>
+        <button onclick="switchTab('games')" id="tab-games" class="tab-btn text-[10px] font-black uppercase tracking-widest px-4 pb-1 text-white/50">JOGOS</button>
+        <button onclick="switchTab('apps')" id="tab-apps" class="tab-btn text-[10px] font-black uppercase tracking-widest px-4 pb-1 text-white/50">APPS</button>
+    </div>
+
+    <main id="appContainer" class="max-w-xl mx-auto p-4 space-y-4"></main>
+
+    <div id="detailsPanel" class="fixed inset-0 z-[400] bg-white hidden overflow-y-auto animate-slide-up pb-32">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-4">
+                <button onclick="closeDetails()" class="opacity-20 p-1"><i data-lucide="x" class="w-8 h-8"></i></button>
+                <div id="detailsStatusBadge"></div>
+            </div>
+            <div id="detailsContent"></div>
+        </div>
+    </div>
+
+    <div id="postPanel" class="fixed inset-0 z-[600] bg-white hidden overflow-y-auto animate-slide-up pb-32">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-8">
+                <button onclick="closePostPanel()" class="opacity-20 p-1"><i data-lucide="x" class="w-8 h-8"></i></button>
+                <h2 class="text-xl font-black uppercase italic tracking-tighter" id="postPanelTitle">Postar Novo Jogo</h2>
+            </div>
+            <div class="space-y-6">
+                <div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelName">Nome do App *</label><input id="postName" type="text" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="Ex: Minecraft Mod"></div>
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelImage">Imagem do App (Galeria)</label>
+                    <div class="file-input-wrapper">
+                        <button class="w-full p-4 rounded-2xl border-2 border-dashed border-gray-300 font-bold text-sm text-gray-400 hover:border-[#22c55e] hover:text-[#22c55e] transition-all bg-gray-50"><i data-lucide="image" class="w-5 h-5 inline mr-2"></i> <span id="btnSelectImage">Selecionar da Galeria</span></button>
+                        <input type="file" id="postImageFile" accept="image/*" onchange="handleImageSelect(event)" class="absolute inset-0 opacity-0 cursor-pointer">
+                    </div>
+                    <div id="imagePreviewContainer" class="mt-3 hidden"><img id="imagePreview" class="image-preview-box" src="" alt="Preview"><button onclick="removeImage()" class="mt-2 text-red-500 text-xs font-bold flex items-center gap-1"><i data-lucide="trash-2" class="w-3 h-3"></i> <span id="btnRemoveImage">Remover Imagem</span></button></div>
+                </div>
+                <div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelMod">Descrição do Mod *</label><input id="postMod" type="text" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="Menu / Tudo Desbloqueado"></div>
+                <div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelVersion">Versão *</label><input id="postVersion" type="text" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="1.0.0"></div>
+                <div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelSize">Tamanho *</label><input id="postSize" type="text" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="450MB"></div>
+                <div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelDev">Desenvolvedor *</label><input id="postDev" type="text" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="Mojang"></div>
+                <!-- DATA (Admin pode editar) -->
+                <div id="dateField"><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelDate">Data de Atualização</label><input id="postDate" type="date" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none"></div>
+                <div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelGooglePlay">Link Google Play (opcional)</label><input id="postGooglePlay" type="url" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="https://play.google.com/store/apps/details?id=..."></div>
+                <div id="whatsappField"><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelWhatsApp">Link Canal WhatsApp (Admin)</label><input id="postWhatsApp" type="url" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="https://chat.whatsapp.com/..."></div>
+                <div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelDesc">Descrição Completa</label><textarea id="postDesc" rows="4" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="Descrição detalhada do app..."></textarea></div>
+                <div>
+                    <label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelApkLinks">Links dos APKs (Mod)</label>
+                    <div id="apkUrlsContainer" class="space-y-2"><div class="apk-url-row"><input type="url" class="apk-url-input flex-1 p-4 rounded-2xl border border-gray-200 font-bold text-xs focus:border-[#22c55e] outline-none" placeholder="https://exemplo.com/mod.apk" style="min-width:200px"><input type="text" class="apk-name-input w-32 p-4 rounded-2xl border border-gray-200 font-bold text-xs focus:border-[#22c55e] outline-none" placeholder="Nome"><button onclick="removeApkUrlRow(this)" class="text-red-500 p-2 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button></div></div>
+                    <button onclick="addApkUrlRow()" class="mt-2 w-full p-3 rounded-xl border-2 border-dashed border-[#22c55e]/30 font-bold text-xs text-[#22c55e] hover:bg-[#22c55e]/5 transition-all"><i data-lucide="plus" class="w-4 h-4 inline mr-1"></i> <span id="btnAddApk">Adicionar Mais APK</span></button>
+                </div>
+                <div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelType">Tipo</label><select id="postType" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none bg-white"><option value="game">Jogo</option><option value="app">App</option></select></div>
+                <div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2"><span id="labelSafety">Segurança RSMods:</span> <span id="safetyValue">65</span>/100</label><input type="range" id="postSafety" min="0" max="100" value="65" oninput="document.getElementById('safetyValue').textContent = this.value" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-[#22c55e]"></div>
+                <input type="hidden" id="editingAppId" value="">
+                <div id="postInfoMsg" class="p-3 bg-yellow-50 rounded-2xl border border-yellow-200 text-xs font-bold text-yellow-700 text-center hidden"></div>
+                <button onclick="submitPost()" class="w-full py-5 bg-[#22c55e] text-white font-black text-sm uppercase rounded-2xl shadow-xl shadow-[#22c55e]/30 active:scale-95 transition-transform" id="submitPostBtn">Publicar Agora</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="notificationPostPanel" class="fixed inset-0 z-[600] bg-white hidden overflow-y-auto animate-slide-up pb-32">
+        <div class="p-6"><div class="flex justify-between items-center mb-8"><button onclick="closeNotificationPostPanel()" class="opacity-20 p-1"><i data-lucide="x" class="w-8 h-8"></i></button><h2 class="text-xl font-black uppercase italic tracking-tighter" id="notifPanelTitle">Postar Notificação</h2></div><div class="space-y-6"><div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelNotifTitle">Título</label><input id="notifTitle" type="text" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none"></div><div><label class="block text-xs font-black uppercase tracking-wider text-gray-400 mb-2" id="labelNotifMsg">Mensagem</label><textarea id="notifMessage" rows="4" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none"></textarea></div><button onclick="submitNotification()" class="w-full py-5 bg-[#22c55e] text-white font-black text-sm uppercase rounded-2xl shadow-xl" id="btnSendNotif">Enviar Notificação</button></div></div>
+    </div>
+
+    <div id="adminsPanel" class="fixed inset-0 z-[600] bg-white hidden overflow-y-auto animate-slide-up pb-32">
+        <div class="p-6"><div class="flex justify-between items-center mb-8"><button onclick="closeAdminsPanel()" class="opacity-20 p-1"><i data-lucide="x" class="w-8 h-8"></i></button><h2 class="text-xl font-black uppercase italic tracking-tighter" id="adminsPanelTitle">Gerenciar Administradores</h2></div><div class="space-y-4"><div class="p-4 bg-gray-50 rounded-2xl"><h3 class="font-black text-sm mb-3" id="addAdminTitle">Adicionar Novo Admin</h3><input id="newAdminEmail" type="email" placeholder="Email" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm mb-2"><input id="newAdminPassword" type="password" placeholder="Senha" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm mb-3"><button onclick="addAdmin()" class="w-full py-3 bg-[#22c55e] text-white rounded-2xl font-black text-xs uppercase" id="btnAddAdmin">Adicionar Admin</button></div><div class="p-4 bg-gray-50 rounded-2xl"><h3 class="font-black text-sm mb-3" id="currentAdminsTitle">Administradores Atuais</h3><div id="adminsList"></div></div></div></div>
+    </div>
+
+    <!-- PAINEL DE CONTROLE TOTAL (Admin Principal) -->
+    <div id="masterControlPanel" class="fixed inset-0 z-[600] bg-white hidden overflow-y-auto animate-slide-up pb-32">
+        <div class="p-6">
+            <div class="flex justify-between items-center mb-8"><button onclick="closeMasterControlPanel()" class="opacity-20 p-1"><i data-lucide="x" class="w-8 h-8"></i></button><h2 class="text-xl font-black uppercase italic tracking-tighter">🔧 Controle Total do Site</h2></div>
+            <div class="space-y-6">
+                <div class="p-5 bg-yellow-50 rounded-2xl border border-yellow-200">
+                    <p class="text-xs font-bold text-yellow-700 mb-4"><i data-lucide="crown" class="w-4 h-4 inline mr-1"></i> Painel exclusivo do Admin Principal</p>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-black uppercase tracking-wider text-gray-500 mb-2">Nome do Site</label>
+                            <input id="masterSiteName" type="text" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black uppercase tracking-wider text-gray-500 mb-2">Subtítulo do Site</label>
+                            <input id="masterSiteSubtitle" type="text" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black uppercase tracking-wider text-gray-500 mb-2">Cor Principal (hex)</label>
+                            <input id="masterPrimaryColor" type="text" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="#22c55e">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-black uppercase tracking-wider text-gray-500 mb-2">Título do Header</label>
+                            <input id="masterHeaderTitle" type="text" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none">
+                        </div>
+                        <button onclick="saveMasterSettings()" class="w-full py-4 bg-[#22c55e] text-white font-black text-sm uppercase rounded-2xl shadow-xl">💾 Salvar Configurações do Site</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="usersPanel" class="fixed inset-0 z-[600] bg-white hidden overflow-y-auto animate-slide-up pb-32">
+        <div class="p-6"><div class="flex justify-between items-center mb-8"><button onclick="closeUsersPanel()" class="opacity-20 p-1"><i data-lucide="x" class="w-8 h-8"></i></button><h2 class="text-xl font-black uppercase italic tracking-tighter">🔐 Todos os Usuários</h2></div><div class="space-y-3"><div class="p-4 bg-yellow-50 rounded-2xl border border-yellow-200 mb-4"><p class="text-xs font-bold text-yellow-700 flex items-center gap-2"><i data-lucide="eye" class="w-4 h-4"></i> Visível apenas para o Admin Principal</p></div><div id="allUsersList"></div></div></div>
+    </div>
+
+    <div id="systemPanel" class="fixed inset-0 z-[500] bg-white hidden flex flex-col animate-slide-up">
+        <div class="bg-[#22c55e] text-white p-6 flex items-center gap-4 shadow-xl"><button onclick="closeSystemPanel()"><i data-lucide="chevron-left" class="w-7 h-7"></i></button><h2 id="systemPanelTitle" class="text-xl font-black uppercase italic tracking-tighter">Painel</h2></div>
+        <div id="systemPanelContent" class="p-6 flex-1 overflow-y-auto bg-gray-50"></div>
+    </div>
+
+    <nav class="fixed bottom-0 left-0 right-0 h-20 border-t border-gray-100 flex items-center justify-around z-[100] max-w-xl mx-auto bg-white/95 backdrop-blur-md" id="bottomNav">
+        <button onclick="switchTab('home')" class="nav-item flex flex-col items-center gap-1 text-[#22c55e]" id="nav-home"><i data-lucide="home" class="w-5 h-5"></i><span class="text-[9px] font-black uppercase tracking-widest" id="navHomeText">Início</span></button>
+        <button onclick="switchTab('games')" class="nav-item flex flex-col items-center gap-1 text-gray-400" id="nav-games"><i data-lucide="gamepad-2" class="w-5 h-5"></i><span class="text-[9px] font-black uppercase tracking-widest" id="navGamesText">Jogos</span></button>
+        <button onclick="switchTab('apps')" class="nav-item flex flex-col items-center gap-1 text-gray-400" id="nav-apps"><i data-lucide="layout-grid" class="w-5 h-5"></i><span class="text-[9px] font-black uppercase tracking-widest" id="navAppsText">Apps</span></button>
+        <button onclick="switchTab('profile')" class="nav-item flex flex-col items-center gap-1 text-gray-400" id="nav-profile"><i data-lucide="user" class="w-5 h-5"></i><span class="text-[9px] font-black uppercase tracking-widest" id="navProfileText">Perfil</span></button>
+    </nav>
+
+    <script>
+        // ============================================
+        // FIREBASE CONFIG
+        // ============================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyC4ZnNFABslwaQumBmDZ8cKyEHusp-BRFQ",
+            authDomain: "rs-mods.firebaseapp.com",
+            databaseURL: "https://rs-mods-default-rtdb.firebaseio.com",
+            projectId: "rs-mods",
+            storageBucket: "rs-mods.firebasestorage.app",
+            messagingSenderId: "511066208312",
+            appId: "1:511066208312:web:c0fae03fcda9a02a858ecd"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // ============================================
+        // VARIÁVEIS GLOBAIS
+        // ============================================
+        let apps=[], pendingApps=[], currentTab='home', searchQuery='', userVotes={}, selectedAppId=null;
+        let supportMessages=[], darkMode=false, notifications=[], currentLang='pt';
+        let currentUser=null, firebaseConnected=false, isOnline=navigator.onLine;
+        const ADMIN_EMAIL="admin@rsmods.com.br", ADMIN_PASSWORD="RSMods@2024!Seguro";
+        let adminUsers=[], allUsers=[], selectedImageBase64=null, selectedAppIsPending=false;
+        
+        // Configurações mestras do site
+        let siteConfig = {
+            siteName: "RSMods Brasil",
+            siteSubtitle: "Segurança Garantida",
+            primaryColor: "#22c55e",
+            headerTitle: "RSMods",
+            sidebarTitle: "RSMods Brasil",
+            aboutText: "A maior plataforma de mods verificados do país. Nossa missão é segurança e qualidade acima de tudo."
+        };
+
+        // ============================================
+        // TRADUÇÕES
+        // ============================================
+        const t_pt = {
+            synced:"Sincronizado",offline:"Offline",connecting:"Conectando...",
+            sidebarSubtitle:siteConfig.siteSubtitle,menuNotif:"Notificações",menuSettings:"Configurações",menuSupport:"Suporte Técnico",menuAbout:"Sobre o RSMods",
+            searchPlaceholder:"Procurar apps e mods seguros...",tabFeatured:"DESTAQUE",tabGames:"JOGOS",tabApps:"APPS",
+            navHome:"Início",navGames:"Jogos",navApps:"Apps",navProfile:"Perfil",
+            postPanelTitle:"Postar Novo Jogo",editPanelTitle:"Editar App",
+            labelName:"Nome do App *",labelImage:"Imagem do App (Galeria)",btnSelectImage:"Selecionar da Galeria",btnRemoveImage:"Remover Imagem",
+            labelMod:"Descrição do Mod *",labelVersion:"Versão *",labelSize:"Tamanho *",labelDev:"Desenvolvedor *",
+            labelDate:"Data de Atualização",labelGooglePlay:"Link Google Play (opcional)",labelWhatsApp:"Link Canal WhatsApp (Admin)",labelDesc:"Descrição Completa",
+            labelApkLinks:"Links dos APKs (Mod)",btnAddApk:"Adicionar Mais APK",labelType:"Tipo",labelSafety:"Segurança RSMods:",
+            btnPublish:"Publicar Agora",btnSave:"Salvar Alterações",postInfoMsg:"Sua postagem será analisada por um administrador.",
+            noAppsFound:"Nenhum app encontrado",profileAdminPrincipal:"Admin Principal",profileAdmin:"Administrador",profileMember:"Membro RSMods",
+            connectedStatus:"Conectado - Sincronizado",offlineStatus:"Offline",
+            btnPostGame:"Postar Novo Jogo/App",btnApproveList:"Aprovar Postagens",btnPostNotif:"Postar Notificação",
+            btnManageAdmins:"Gerenciar Admins",btnViewUsers:"Ver Todos os Usuários",btnSupport:"Mensagens",btnLogout:"Sair da Conta",
+            btnMasterControl:"🔧 Controle Total do Site",
+            loginTitle:"Minha Conta",btnLogin:"Entrar",btnCreateAccount:"Criar Conta",
+            notifPanelTitle:"Postar Notificação",labelNotifTitle:"Título",labelNotifMsg:"Mensagem",btnSendNotif:"Enviar Notificação",
+            adminsPanelTitle:"Gerenciar Administradores",addAdminTitle:"Adicionar Novo Admin",btnAddAdmin:"Adicionar Admin",currentAdminsTitle:"Administradores Atuais",
+            settingsTitle:"Configurações",darkModeLabel:"Modo Escuro",darkModeDesc:"Alterar tema",languageLabel:"Idioma",firebaseStatus:"Conexão Firebase",
+            pendingLabel:"⏳ Pendente",approvedLabel:"✓ Aprovado",
+            voteGood:"Bom",voteBad:"Ruim",votesPercent:"aprovaram",totalVotes:"votos",
+            updated:"Atualizado",version:"Versão",size:"Tamanho",dev:"Desenvolvedor",
+            aboutMod:"Sobre o Mod",description:"Descrição",noDescription:"Sem descrição.",
+            googlePlayBtn:"Ver na Google Play",whatsappBtn:"Canal WhatsApp",
+            apksAvailable:"APKs Disponíveis",testApk:"Testar",testedApk:"✓ Testado",downloadBtn:"Baixar",
+            adminModeWarning:"Modo Admin: Teste os APKs e edite antes de aprovar",testWarning:"⚠️ Teste todos os APKs antes de aprovar",
+            btnEdit:"Editar",btnApprove:"Aprovar",btnReject:"Rejeitar",btnDelete:"Excluir",
+            safetyTitle:"Segurança RSMods",securityItems:["Antivirus: OK","Código Limpo","Privacidade","Original"],
+            adTitle:"Publicidade",adText:"Baixe os melhores mods no RSMods Brasil!",
+            noNotifications:"Nenhuma notificação",noPending:"Nenhuma postagem pendente.",
+            supportSend:"Enviar",supportPlaceholder:"Descreva seu problema...",
+            aboutText:siteConfig.aboutText,
+            deleteConfirm:"Excluir este app permanentemente?",rejectConfirm:"Rejeitar e excluir esta postagem?",
+            fillFields:"Preencha todos os campos obrigatórios (*).",imageTooBig:"Imagem muito grande! Máx: 10MB",
+            passwordMinLength:"Senha deve ter pelo menos 6 caracteres.",emailExists:"Email já cadastrado.",
+            loginSuccess:"Bem-vindo",accountCreated:"Conta criada! Bem-vindo",
+            postSentApproval:"✅ Enviado para aprovação! Um admin irá revisar.",
+            postPublished:"✅ Publicado com sucesso! Já está visível para todos.",
+            approvedSuccess:"✅ Postagem aprovada! Já está visível para todos.",
+            submitPending:"Aprovar Postagens",
+            typeGame:"Jogo",typeApp:"App",
+            apkPlaceholder:"https://exemplo.com/mod.apk",apkNamePlaceholder:"Nome"
+        };
+        const t_en = {
+            synced:"Synced",offline:"Offline",connecting:"Connecting...",
+            sidebarSubtitle:siteConfig.siteSubtitle,menuNotif:"Notifications",menuSettings:"Settings",menuSupport:"Technical Support",menuAbout:"About RSMods",
+            searchPlaceholder:"Search safe apps and mods...",tabFeatured:"FEATURED",tabGames:"GAMES",tabApps:"APPS",
+            navHome:"Home",navGames:"Games",navApps:"Apps",navProfile:"Profile",
+            postPanelTitle:"Post New Game",editPanelTitle:"Edit App",
+            labelName:"App Name *",labelImage:"App Image (Gallery)",btnSelectImage:"Select from Gallery",btnRemoveImage:"Remove Image",
+            labelMod:"Mod Description *",labelVersion:"Version *",labelSize:"Size *",labelDev:"Developer *",
+            labelDate:"Update Date",labelGooglePlay:"Google Play Link (optional)",labelWhatsApp:"WhatsApp Channel Link (Admin)",labelDesc:"Full Description",
+            labelApkLinks:"APK Links (Mod)",btnAddApk:"Add More APK",labelType:"Type",labelSafety:"RSMods Safety:",
+            btnPublish:"Publish Now",btnSave:"Save Changes",postInfoMsg:"Your post will be reviewed by an administrator.",
+            noAppsFound:"No apps found",profileAdminPrincipal:"Main Admin",profileAdmin:"Administrator",profileMember:"RSMods Member",
+            connectedStatus:"Connected - Synced",offlineStatus:"Offline",
+            btnPostGame:"Post New Game/App",btnApproveList:"Approve Posts",btnPostNotif:"Post Notification",
+            btnManageAdmins:"Manage Admins",btnViewUsers:"View All Users",btnSupport:"Messages",btnLogout:"Logout",
+            btnMasterControl:"🔧 Site Master Control",
+            loginTitle:"My Account",btnLogin:"Login",btnCreateAccount:"Create Account",
+            notifPanelTitle:"Post Notification",labelNotifTitle:"Title",labelNotifMsg:"Message",btnSendNotif:"Send Notification",
+            adminsPanelTitle:"Manage Administrators",addAdminTitle:"Add New Admin",btnAddAdmin:"Add Admin",currentAdminsTitle:"Current Administrators",
+            settingsTitle:"Settings",darkModeLabel:"Dark Mode",darkModeDesc:"Change theme",languageLabel:"Language",firebaseStatus:"Firebase Connection",
+            pendingLabel:"⏳ Pending",approvedLabel:"✓ Approved",
+            voteGood:"Good",voteBad:"Bad",votesPercent:"approved",totalVotes:"votes",
+            updated:"Updated",version:"Version",size:"Size",dev:"Developer",
+            aboutMod:"About the Mod",description:"Description",noDescription:"No description.",
+            googlePlayBtn:"View on Google Play",whatsappBtn:"WhatsApp Channel",
+            apksAvailable:"Available APKs",testApk:"Test",testedApk:"✓ Tested",downloadBtn:"Download",
+            adminModeWarning:"Admin Mode: Test APKs and edit before approving",testWarning:"⚠️ Test all APKs before approving",
+            btnEdit:"Edit",btnApprove:"Approve",btnReject:"Reject",btnDelete:"Delete",
+            safetyTitle:"RSMods Security",securityItems:["Antivirus: OK","Clean Code","Privacy","Original"],
+            adTitle:"Advertisement",adText:"Download the best mods on RSMods Brasil!",
+            noNotifications:"No notifications",noPending:"No pending posts.",
+            supportSend:"Send",supportPlaceholder:"Describe your issue...",
+            aboutText:siteConfig.aboutText,
+            deleteConfirm:"Delete this app permanently?",rejectConfirm:"Reject and delete this post?",
+            fillFields:"Fill in all required fields (*).",imageTooBig:"Image too large! Max: 10MB",
+            passwordMinLength:"Password must be at least 6 characters.",emailExists:"Email already registered.",
+            loginSuccess:"Welcome",accountCreated:"Account created! Welcome",
+            postSentApproval:"✅ Sent for approval! An admin will review.",
+            postPublished:"✅ Published successfully! Now visible to everyone.",
+            approvedSuccess:"✅ Post approved! Now visible to everyone.",
+            submitPending:"Approve Posts",
+            typeGame:"Game",typeApp:"App",
+            apkPlaceholder:"https://example.com/mod.apk",apkNamePlaceholder:"Name"
+        };
+
+        function t(key) {
+            const lang = currentLang === 'en' ? t_en : t_pt;
+            return lang[key] || t_pt[key] || key;
+        }
+
+        // ============================================
+        // ATUALIZAR TEXTOS DO SITE
+        // ============================================
+        function applySiteConfig() {
+            document.getElementById('siteTitle').textContent = siteConfig.sidebarTitle;
+            document.getElementById('headerTitle').textContent = siteConfig.headerTitle;
+            document.getElementById('sidebarSubtitle').textContent = siteConfig.siteSubtitle;
+            document.title = siteConfig.siteName + ' - Premium Mods';
+            // Atualizar cor primária
+            const root = document.documentElement;
+            root.style.setProperty('--primary-color', siteConfig.primaryColor);
+            // Atualizar todas as classes com a cor primária
+            document.querySelectorAll('.bg-\\[\\#22c55e\\]').forEach(el => {
+                el.style.backgroundColor = siteConfig.primaryColor;
+            });
+        }
+
+        function updateAllTexts() {
+            document.getElementById('syncText').textContent = firebaseConnected ? t('synced') : t('connecting');
+            document.getElementById('sidebarSubtitle').textContent = siteConfig.siteSubtitle;
+            document.getElementById('siteTitle').textContent = siteConfig.sidebarTitle;
+            document.getElementById('headerTitle').textContent = siteConfig.headerTitle;
+            document.getElementById('menuNotif').textContent = t('menuNotif');
+            document.getElementById('menuSettings').textContent = t('menuSettings');
+            document.getElementById('menuSupport').textContent = t('menuSupport');
+            document.getElementById('menuAbout').textContent = t('menuAbout');
+            document.getElementById('searchInput').placeholder = t('searchPlaceholder');
+            document.getElementById('tab-home').textContent = t('tabFeatured');
+            document.getElementById('tab-games').textContent = t('tabGames');
+            document.getElementById('tab-apps').textContent = t('tabApps');
+            document.getElementById('navHomeText').textContent = t('navHome');
+            document.getElementById('navGamesText').textContent = t('navGames');
+            document.getElementById('navAppsText').textContent = t('navApps');
+            document.getElementById('navProfileText').textContent = t('navProfile');
+            document.title = siteConfig.siteName;
+        }
+
+        function switchLang(lang) {
+            currentLang = lang;
+            localStorage.setItem('rsmods_lang', currentLang);
+            updateAllTexts();
+            renderApps();
+            closeSystemPanel();
+            lucide.createIcons();
+        }
+
+        function updatePostPanelTexts() {
+            const isEditing = document.getElementById('editingAppId').value !== '';
+            const isAdmin = currentUser && currentUser.isAdmin;
+            document.getElementById('postPanelTitle').textContent = t(isEditing ? 'editPanelTitle' : 'postPanelTitle');
+            document.getElementById('submitPostBtn').textContent = t(isEditing ? 'btnSave' : 'btnPublish');
+            document.getElementById('labelName').textContent = t('labelName');
+            document.getElementById('labelImage').textContent = t('labelImage');
+            document.getElementById('btnSelectImage').textContent = t('btnSelectImage');
+            document.getElementById('btnRemoveImage').textContent = t('btnRemoveImage');
+            document.getElementById('labelMod').textContent = t('labelMod');
+            document.getElementById('labelVersion').textContent = t('labelVersion');
+            document.getElementById('labelSize').textContent = t('labelSize');
+            document.getElementById('labelDev').textContent = t('labelDev');
+            document.getElementById('labelDate').textContent = t('labelDate');
+            document.getElementById('labelGooglePlay').textContent = t('labelGooglePlay');
+            document.getElementById('labelWhatsApp').textContent = t('labelWhatsApp');
+            document.getElementById('labelDesc').textContent = t('labelDesc');
+            document.getElementById('labelApkLinks').textContent = t('labelApkLinks');
+            document.getElementById('btnAddApk').textContent = t('btnAddApk');
+            document.getElementById('labelType').textContent = t('labelType');
+            document.getElementById('postType').innerHTML = `<option value="game">${t('typeGame')}</option><option value="app">${t('typeApp')}</option>`;
+            document.getElementById('labelSafety').textContent = t('labelSafety');
+            document.getElementById('postInfoMsg').textContent = t('postInfoMsg');
+            // Data só aparece para admin
+            document.getElementById('dateField').style.display = isAdmin ? 'block' : 'none';
+        }
+
+        // ============================================
+        // SINCRONIZAÇÃO
+        // ============================================
+        function updateSyncIndicator() {
+            const i = document.getElementById('syncIndicator');
+            const text = document.getElementById('syncText');
+            if (firebaseConnected) { i.style.background='#22c55e'; text.textContent=t('synced'); }
+            else { i.style.background='#ef4444'; text.textContent=t('offline'); }
+        }
+
+        database.ref('.info/connected').on('value', (snap) => {
+            firebaseConnected = snap.val() === true;
+            updateSyncIndicator();
+        });
+
+        window.addEventListener('online', () => { isOnline = true; updateSyncIndicator(); });
+        window.addEventListener('offline', () => { isOnline = false; updateSyncIndicator(); });
+
+        function listenToApps() {
+            database.ref('apps').on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    const allApps = Object.values(data);
+                    apps = allApps.filter(a => !a.status || a.status === 'approved').sort((a, b) => b.id - a.id);
+                    pendingApps = allApps.filter(a => a.status === 'pending').sort((a, b) => b.id - a.id);
+                } else { apps=[]; pendingApps=[]; }
+                apps.forEach(app => {
+                    if (app.votesUp===undefined) app.votesUp=0;
+                    if (app.votesDown===undefined) app.votesDown=0;
+                    if (!app.apkFiles) app.apkFiles=[];
+                    if (!app.testedApks) app.testedApks=[];
+                });
+                pendingApps.forEach(app => {
+                    if (!app.apkFiles) app.apkFiles=[];
+                    if (!app.testedApks) app.testedApks=[];
+                });
+                renderApps();
+                saveLocalCache();
+                lucide.createIcons();
+            });
+        }
+
+        function listenToNotifications() {
+            database.ref('notifications').on('value', (s) => {
+                notifications = s.val() ? Object.values(s.val()).sort((a, b) => new Date(b.date) - new Date(a.date)) : [];
+                saveLocalCache();
+            });
+        }
+
+        function listenToSettings() {
+            database.ref('settings/admins').on('value', (s) => {
+                if (s.val()) adminUsers = Object.values(s.val());
+                saveLocalCache();
+            });
+            database.ref('settings/siteConfig').on('value', (s) => {
+                if (s.val()) {
+                    siteConfig = { ...siteConfig, ...s.val() };
+                    applySiteConfig();
+                    updateAllTexts();
+                    renderApps();
+                    lucide.createIcons();
+                }
+                saveLocalCache();
+            });
+        }
+
+        function listenToSupport() {
+            database.ref('support').on('value', (s) => {
+                supportMessages = s.val() ? Object.values(s.val()) : [];
+                saveLocalCache();
+            });
+        }
+
+        function listenToAllUsers() {
+            database.ref('users').on('value', (s) => {
+                allUsers = s.val() ? Object.values(s.val()) : [];
+                saveLocalCache();
+            });
+        }
+
+        function saveLocalCache() {
+            try {
+                localStorage.setItem('rsmods_apps', JSON.stringify(apps));
+                localStorage.setItem('rsmods_pendingApps', JSON.stringify(pendingApps));
+                localStorage.setItem('rsmods_notifications', JSON.stringify(notifications));
+                localStorage.setItem('rsmods_supportMessages', JSON.stringify(supportMessages));
+                localStorage.setItem('rsmods_admins', JSON.stringify(adminUsers));
+                localStorage.setItem('rsmods_allUsers', JSON.stringify(allUsers));
+                localStorage.setItem('rsmods_siteConfig', JSON.stringify(siteConfig));
+                localStorage.setItem('rsmods_darkMode', String(darkMode));
+                localStorage.setItem('rsmods_lang', currentLang);
+                localStorage.setItem('rsmods_userVotes', JSON.stringify(userVotes));
+            } catch(e) {}
+        }
+
+        // ============================================
+        // IMAGEM
+        // ============================================
+        function handleImageSelect(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (file.size > 10*1024*1024) { alert(t('imageTooBig')); event.target.value=''; return; }
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                selectedImageBase64 = e.target.result;
+                document.getElementById('imagePreview').src = selectedImageBase64;
+                document.getElementById('imagePreviewContainer').classList.remove('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function removeImage() {
+            selectedImageBase64 = null;
+            document.getElementById('postImageFile').value = '';
+            document.getElementById('imagePreviewContainer').classList.add('hidden');
+            document.getElementById('imagePreview').src = '';
+        }
+
+        function addApkUrlRow() {
+            const container = document.getElementById('apkUrlsContainer');
+            const row = document.createElement('div');
+            row.className = 'apk-url-row';
+            row.innerHTML = `<input type="url" class="apk-url-input flex-1 p-4 rounded-2xl border border-gray-200 font-bold text-xs focus:border-[#22c55e] outline-none" placeholder="${t('apkPlaceholder')}" style="min-width:200px"><input type="text" class="apk-name-input w-32 p-4 rounded-2xl border border-gray-200 font-bold text-xs focus:border-[#22c55e] outline-none" placeholder="${t('apkNamePlaceholder')}"><button onclick="removeApkUrlRow(this)" class="text-red-500 p-2 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>`;
+            container.appendChild(row);
+            lucide.createIcons();
+        }
+
+        function removeApkUrlRow(btn) {
+            if (document.getElementById('apkUrlsContainer').querySelectorAll('.apk-url-row').length > 1) btn.closest('.apk-url-row').remove();
+        }
+
+        // ============================================
+        // SUBMISSÃO
+        // ============================================
+        function submitPost() {
+            const name = document.getElementById('postName').value.trim();
+            const mod = document.getElementById('postMod').value.trim();
+            const version = document.getElementById('postVersion').value.trim();
+            const size = document.getElementById('postSize').value.trim();
+            const dev = document.getElementById('postDev').value.trim();
+            const postDate = document.getElementById('postDate').value;
+            const googlePlay = document.getElementById('postGooglePlay').value.trim();
+            const whatsapp = document.getElementById('postWhatsApp').value.trim();
+            const desc = document.getElementById('postDesc').value.trim();
+            const type = document.getElementById('postType').value;
+            const safety = parseInt(document.getElementById('postSafety').value);
+            const editingId = document.getElementById('editingAppId').value;
+            const isAdmin = currentUser && currentUser.isAdmin;
+
+            if (!name || !mod || !version || !size || !dev) { alert(t('fillFields')); return; }
+
+            const apkRows = document.querySelectorAll('.apk-url-row');
+            const apkFiles = [];
+            apkRows.forEach(row => {
+                const url = row.querySelector('.apk-url-input').value.trim();
+                const apkName = row.querySelector('.apk-name-input').value.trim() || 'APK ' + (apkFiles.length + 1);
+                if (url) apkFiles.push({ name: apkName, url: url, size: 0 });
+            });
+
+            const status = isAdmin ? 'approved' : 'pending';
+            const btn = document.getElementById('submitPostBtn');
+            btn.disabled = true;
+            btn.textContent = '...';
+
+            // Usar data personalizada ou data atual
+            const finalDate = postDate || new Date().toISOString().split('T')[0];
+
+            const appData = {
+                id: editingId ? parseInt(editingId) : Date.now(),
+                name, version, mod, rating: 5.0, type,
+                image: selectedImageBase64 || 'https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=200&h=200&fit=crop',
+                desc: desc || `Novo mod de ${dev}.`,
+                size, dev, safety,
+                apkFiles: apkFiles,
+                googlePlay, whatsapp: isAdmin ? whatsapp : '',
+                updatedDate: finalDate,
+                votesUp: editingId ? (apps.find(a => a.id === parseInt(editingId))?.votesUp || 0) : 0,
+                votesDown: editingId ? (apps.find(a => a.id === parseInt(editingId))?.votesDown || 0) : 0,
+                status: status,
+                submittedBy: currentUser ? currentUser.email : 'anonimo',
+                testedApks: editingId ? (apps.find(a => a.id === parseInt(editingId))?.testedApks || []) : []
+            };
+
+            database.ref('apps/' + appData.id).set(appData)
+                .then(() => {
+                    closePostPanel();
+                    btn.disabled = false;
+                    btn.textContent = editingId ? t('btnSave') : t('btnPublish');
+                    if (!isAdmin) alert(t('postSentApproval'));
+                    else alert(t('postPublished'));
+                })
+                .catch(() => {
+                    if (status === 'pending') pendingApps.unshift(appData);
+                    else apps.unshift(appData);
+                    saveLocalCache(); renderApps(); closePostPanel();
+                    btn.disabled = false;
+                    btn.textContent = editingId ? t('btnSave') : t('btnPublish');
+                    alert('⚠️ Salvo localmente.');
+                });
+        }
+
+        // ============================================
+        // CONTROLE TOTAL DO SITE (Admin Principal)
+        // ============================================
+        function openMasterControlPanel() {
+            if (!currentUser || currentUser.email !== ADMIN_EMAIL) { alert('Acesso negado. Apenas Admin Principal.'); return; }
+            document.getElementById('masterControlPanel').classList.remove('hidden');
+            document.getElementById('masterSiteName').value = siteConfig.siteName || '';
+            document.getElementById('masterSiteSubtitle').value = siteConfig.siteSubtitle || '';
+            document.getElementById('masterPrimaryColor').value = siteConfig.primaryColor || '#22c55e';
+            document.getElementById('masterHeaderTitle').value = siteConfig.headerTitle || '';
+            lucide.createIcons();
+        }
+
+        function closeMasterControlPanel() {
+            document.getElementById('masterControlPanel').classList.add('hidden');
+        }
+
+        function saveMasterSettings() {
+            const newSiteName = document.getElementById('masterSiteName').value.trim();
+            const newSiteSubtitle = document.getElementById('masterSiteSubtitle').value.trim();
+            const newPrimaryColor = document.getElementById('masterPrimaryColor').value.trim();
+            const newHeaderTitle = document.getElementById('masterHeaderTitle').value.trim();
+
+            if (newSiteName) siteConfig.siteName = newSiteName;
+            if (newSiteSubtitle) siteConfig.siteSubtitle = newSiteSubtitle;
+            if (newPrimaryColor) siteConfig.primaryColor = newPrimaryColor;
+            if (newHeaderTitle) siteConfig.headerTitle = newHeaderTitle;
+            siteConfig.sidebarTitle = siteConfig.siteName;
+
+            // Salvar no Firebase
+            database.ref('settings/siteConfig').set(siteConfig)
+                .then(() => {
+                    applySiteConfig();
+                    updateAllTexts();
+                    renderApps();
+                    closeMasterControlPanel();
+                    alert('✅ Configurações do site salvas!');
+                })
+                .catch(() => {
+                    saveLocalCache();
+                    applySiteConfig();
+                    updateAllTexts();
+                    renderApps();
+                    closeMasterControlPanel();
+                    alert('⚠️ Salvo localmente.');
+                });
+        }
+
+        // ============================================
+        // INICIALIZAÇÃO
+        // ============================================
+        window.onload = () => {
+            try {
+                const sv = localStorage.getItem('rsmods_userVotes');
+                if (sv) userVotes = JSON.parse(sv);
+                darkMode = localStorage.getItem('rsmods_darkMode') === 'true';
+                currentLang = localStorage.getItem('rsmods_lang') || 'pt';
+                const sc = localStorage.getItem('rsmods_siteConfig');
+                if (sc) siteConfig = { ...siteConfig, ...JSON.parse(sc) };
+                const sa = localStorage.getItem('rsmods_apps');
+                if (sa) { const p = JSON.parse(sa); if (Array.isArray(p)) apps = p; }
+                const sp = localStorage.getItem('rsmods_pendingApps');
+                if (sp) { const p = JSON.parse(sp); if (Array.isArray(p)) pendingApps = p; }
+                if (localStorage.getItem('rsmods_notifications')) notifications = JSON.parse(localStorage.getItem('rsmods_notifications'));
+                if (localStorage.getItem('rsmods_admins')) adminUsers = JSON.parse(localStorage.getItem('rsmods_admins'));
+                if (localStorage.getItem('rsmods_allUsers')) allUsers = JSON.parse(localStorage.getItem('rsmods_allUsers'));
+                if (localStorage.getItem('rsmods_supportMessages')) supportMessages = JSON.parse(localStorage.getItem('rsmods_supportMessages'));
+            } catch(e) {}
+
+            applySiteConfig();
+            listenToApps();
+            listenToNotifications();
+            listenToSettings();
+            listenToSupport();
+            listenToAllUsers();
+            updateAllTexts();
+            renderApps();
+            lucide.createIcons();
+            applyTheme();
+            if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+        };
+
+        function applyTheme() {
+            if (darkMode) { document.documentElement.classList.add('dark'); document.documentElement.classList.remove('light'); }
+            else { document.documentElement.classList.remove('dark'); document.documentElement.classList.add('light'); }
+        }
+
+        function switchTab(tabId) {
+            currentTab = tabId;
+            document.querySelectorAll('.tab-btn').forEach(b => { b.classList.remove('text-white','border-b-2','border-white'); b.classList.add('text-white/50'); });
+            const at = document.getElementById(`tab-${tabId}`);
+            if (at) { at.classList.add('text-white','border-b-2','border-white'); at.classList.remove('text-white/50'); }
+            document.querySelectorAll('.nav-item').forEach(n => n.classList.replace('text-[#22c55e]','text-gray-400'));
+            const ni = document.getElementById(`nav-${tabId}`);
+            if (ni) ni.classList.replace('text-gray-400','text-[#22c55e]');
+            closeSystemPanel();
+            renderApps();
+        }
+
+        function toggleSidebar() { document.getElementById('sidebar').classList.toggle('-translate-x-full'); document.getElementById('sidebarOverlay').classList.toggle('hidden'); lucide.createIcons(); }
+
+        function renderApps() {
+            const container = document.getElementById('appContainer');
+            container.innerHTML = '';
+            if (currentTab === 'profile') { renderProfile(); return; }
+            let filtered = apps.filter(app => {
+                const ms = app.name.toLowerCase().includes(searchQuery.toLowerCase());
+                if (currentTab === 'home') return ms;
+                if (currentTab === 'games') return ms && app.type === 'game';
+                if (currentTab === 'apps') return ms && app.type === 'app';
+                return ms;
+            });
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="text-center py-12"><i data-lucide="package" class="w-12 h-12 mx-auto text-gray-300 mb-4"></i><p class="text-gray-400 font-bold">${t('noAppsFound')}</p></div>`;
+            } else {
+                filtered.forEach(app => {
+                    const card = document.createElement('div');
+                    card.className = "p-4 rounded-[2.2rem] flex items-center gap-4 border border-gray-100 bg-white active:scale-95 transition-all cursor-pointer shadow-sm";
+                    card.onclick = () => openDetails(app.id, false);
+                    const dateDisplay = app.updatedDate ? new Date(app.updatedDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'N/A';
+                    card.innerHTML = `
+                        <img src="${app.image || 'https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=200&h=200&fit=crop'}" class="w-16 h-16 rounded-2xl object-cover shadow-md flex-shrink-0" onerror="this.src='https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=200&h=200&fit=crop'">
+                        <div class="flex-1 min-w-0">
+                            <h3 class="font-black text-sm truncate uppercase tracking-tighter italic">${app.name}</h3>
+                            <div class="flex items-center gap-2 text-[10px] font-bold opacity-40 my-1"><span class="flex items-center gap-1 text-[#22c55e]"><i data-lucide="shield-check" class="w-2.5 h-2.5"></i> Seguro</span><span>• ${dateDisplay}</span></div>
+                            <span class="text-[#22c55e] text-[9px] font-black bg-[#22c55e]/5 px-2 py-0.5 rounded italic truncate block border border-[#22c55e]/10 uppercase tracking-tighter">MOD: ${app.mod}</span>
+                            ${app.apkFiles && app.apkFiles.length > 1 ? `<span class="text-[8px] font-bold text-blue-500 mt-1 block">📦 ${app.apkFiles.length} APKs</span>` : ''}
+                        </div>
+                    `;
+                    container.appendChild(card);
+                });
+            }
+            lucide.createIcons();
+        }
+
+        function renderProfile() {
+            const container = document.getElementById('appContainer');
+            if (currentUser) {
+                const isMainAdmin = currentUser.email === ADMIN_EMAIL;
+                container.innerHTML = `
+                    <div class="animate-slide-up">
+                        <div class="p-8 rounded-[3rem] border border-gray-100 bg-white shadow-xl flex flex-col items-center mb-6 text-center">
+                            <div class="w-24 h-24 rounded-[2.5rem] bg-[#22c55e] flex items-center justify-center text-white text-3xl font-black mb-4">${currentUser.email.charAt(0).toUpperCase()}</div>
+                            <h2 class="text-xl font-black uppercase italic tracking-tighter truncate w-full">${currentUser.email}</h2>
+                            <p class="text-[10px] font-bold opacity-30 uppercase tracking-widest mt-1">${t(currentUser.isAdmin ? (isMainAdmin ? 'profileAdminPrincipal' : 'profileAdmin') : 'profileMember')}</p>
+                            <p class="text-[8px] font-bold mt-2 ${firebaseConnected ? 'text-green-500' : 'text-red-500'}">${firebaseConnected ? '🟢 ' + t('connectedStatus') : '🔴 ' + t('offlineStatus')}</p>
+                        </div>
+                        <div class="grid gap-3">
+                            <button onclick="openPostPanel()" class="flex justify-between p-6 rounded-3xl font-bold bg-[#22c55e] text-white shadow-lg active:scale-95 transition-all"><div class="flex gap-4 items-center"><i data-lucide="plus-circle" class="w-5 h-5"></i> ${t('btnPostGame')}</div><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            ${currentUser.isAdmin ? `
+                            <button onclick="openPendingList()" class="flex justify-between p-6 rounded-3xl font-bold bg-orange-500 text-white shadow-lg active:scale-95 transition-all"><div class="flex gap-4 items-center"><i data-lucide="clipboard-check" class="w-5 h-5"></i> ${t('btnApproveList')} (${pendingApps.length})</div><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            <button onclick="openNotificationPostPanel()" class="flex justify-between p-6 rounded-3xl font-bold bg-blue-500 text-white shadow-lg active:scale-95 transition-all"><div class="flex gap-4 items-center"><i data-lucide="bell" class="w-5 h-5"></i> ${t('btnPostNotif')}</div><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            ${isMainAdmin ? `
+                            <button onclick="openMasterControlPanel()" class="flex justify-between p-6 rounded-3xl font-bold bg-pink-500 text-white shadow-lg active:scale-95 transition-all"><div class="flex gap-4 items-center"><i data-lucide="crown" class="w-5 h-5"></i> ${t('btnMasterControl')}</div><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            <button onclick="openAdminsPanel()" class="flex justify-between p-6 rounded-3xl font-bold bg-purple-500 text-white shadow-lg active:scale-95 transition-all"><div class="flex gap-4 items-center"><i data-lucide="users" class="w-5 h-5"></i> ${t('btnManageAdmins')}</div><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            <button onclick="openAllUsersPanel()" class="flex justify-between p-6 rounded-3xl font-bold bg-red-500 text-white shadow-lg active:scale-95 transition-all"><div class="flex gap-4 items-center"><i data-lucide="eye" class="w-5 h-5"></i> ${t('btnViewUsers')}</div><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            ` : ''}
+                            <button onclick="openAdminSupport()" class="flex justify-between p-6 rounded-3xl font-bold bg-yellow-400 text-white shadow-lg active:scale-95 transition-all"><div class="flex gap-4 items-center"><i data-lucide="message-square" class="w-5 h-5"></i> ${t('btnSupport')} (${supportMessages.length})</div><i data-lucide="chevron-right" class="w-4 h-4"></i></button>
+                            ` : ''}
+                            <button onclick="logout()" class="flex justify-between p-6 rounded-3xl font-bold bg-red-50 text-red-500 border border-red-100 shadow-sm active:scale-95 transition-all"><div class="flex gap-4 items-center"><i data-lucide="log-out" class="w-5 h-5"></i> ${t('btnLogout')}</div><i data-lucide="chevron-right" class="w-4 h-4 opacity-20"></i></button>
+                        </div>
+                    </div>`;
+            } else {
+                container.innerHTML = `
+                    <div class="animate-slide-up space-y-6">
+                        <div class="p-8 rounded-[3rem] border border-gray-100 bg-white shadow-xl text-center"><div class="w-24 h-24 rounded-[2.5rem] bg-gray-100 flex items-center justify-center text-gray-300 text-3xl font-black mb-4 mx-auto"><i data-lucide="user" class="w-10 h-10"></i></div><h2 class="text-xl font-black uppercase italic tracking-tighter">${t('loginTitle')}</h2></div>
+                        <div class="p-6 rounded-[2.5rem] bg-white border border-gray-100 shadow-sm space-y-4">
+                            <input id="loginEmail" type="email" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="Email">
+                            <input id="loginPassword" type="password" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm focus:border-[#22c55e] outline-none" placeholder="Senha">
+                            <button onclick="login()" class="w-full py-5 bg-[#22c55e] text-white font-black text-sm uppercase rounded-2xl shadow-xl active:scale-95">${t('btnLogin')}</button>
+                            <button onclick="createAccount()" class="w-full py-5 bg-gray-900 text-white font-black text-sm uppercase rounded-2xl shadow-xl active:scale-95">${t('btnCreateAccount')}</button>
+                        </div>
+                    </div>`;
+            }
+            lucide.createIcons();
+        }
+
+        function login() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            if (!email || !password) { alert(t('fillFields')); return; }
+            if (email === ADMIN_EMAIL && password === ADMIN_PASSWORD) currentUser = { email, isAdmin: true, isMainAdmin: true };
+            else if (adminUsers.some(a => a.email === email && a.password === password)) currentUser = { email, isAdmin: true, isMainAdmin: false };
+            else if (allUsers.some(u => u.email === email && u.password === password)) currentUser = { email, isAdmin: false, isMainAdmin: false };
+            else if (email && password.length >= 6) { currentUser = { email, isAdmin: false, isMainAdmin: false }; allUsers.push({ email, password, createdAt: new Date().toLocaleDateString('pt-BR') }); database.ref('users').set(allUsers); }
+            else { alert(t('passwordMinLength')); return; }
+            if (!allUsers.some(u => u.email === email) && email !== ADMIN_EMAIL && !adminUsers.some(a => a.email === email)) { allUsers.push({ email, password, createdAt: new Date().toLocaleDateString('pt-BR') }); database.ref('users').set(allUsers); }
+            renderApps();
+            alert(t('loginSuccess') + ', ' + currentUser.email + '!');
+        }
+
+        function createAccount() {
+            const email = document.getElementById('loginEmail').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            if (!email || !password || password.length < 6) { alert(t('passwordMinLength')); return; }
+            if (allUsers.some(u => u.email === email) || adminUsers.some(a => a.email === email) || email === ADMIN_EMAIL) { alert(t('emailExists')); return; }
+            currentUser = { email, isAdmin: false, isMainAdmin: false };
+            allUsers.push({ email, password, createdAt: new Date().toLocaleDateString('pt-BR') });
+            database.ref('users').set(allUsers);
+            renderApps();
+            alert(t('accountCreated') + ', ' + currentUser.email + '!');
+        }
+
+        function logout() { currentUser = null; renderApps(); }
+
+        function openPendingList() {
+            if (!currentUser || !currentUser.isAdmin) return;
+            let html = '<div class="space-y-3"><h3 class="font-black text-sm mb-4">' + t('submitPending') + '</h3>';
+            if (pendingApps.length === 0) {
+                html += '<p class="text-xs opacity-50 p-4 text-center">' + t('noPending') + '</p>';
+            } else {
+                pendingApps.forEach(app => {
+                    const dateStr = app.updatedDate ? new Date(app.updatedDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'N/A';
+                    html += `<div class="p-4 bg-white rounded-2xl border cursor-pointer hover:shadow-md transition-all" onclick="closeSystemPanel();openDetails(${app.id},true)"><div class="flex items-center gap-3"><img src="${app.image||'https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=40&h=40'}" class="w-10 h-10 rounded-xl object-cover flex-shrink-0"><div class="min-w-0"><p class="font-black text-sm truncate">${app.name}</p><p class="text-xs opacity-50 truncate">${app.submittedBy||'Anônimo'} • ${app.type} • ${dateStr}</p></div></div></div>`;
+                });
+            }
+            html += '</div>';
+            document.getElementById('systemPanelTitle').textContent = t('submitPending');
+            document.getElementById('systemPanelContent').innerHTML = html;
+            document.getElementById('systemPanel').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function openPostPanel(editApp = null) {
+            document.getElementById('postPanel').classList.remove('hidden');
+            selectedImageBase64 = null;
+            document.getElementById('apkUrlsContainer').innerHTML = `<div class="apk-url-row"><input type="url" class="apk-url-input flex-1 p-4 rounded-2xl border border-gray-200 font-bold text-xs focus:border-[#22c55e] outline-none" placeholder="${t('apkPlaceholder')}" style="min-width:200px"><input type="text" class="apk-name-input w-32 p-4 rounded-2xl border border-gray-200 font-bold text-xs focus:border-[#22c55e] outline-none" placeholder="${t('apkNamePlaceholder')}"><button onclick="removeApkUrlRow(this)" class="text-red-500 p-2 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button></div>`;
+
+            const isAdmin = currentUser && currentUser.isAdmin;
+            document.getElementById('postInfoMsg').classList.toggle('hidden', isAdmin);
+            document.getElementById('whatsappField').style.display = isAdmin ? 'block' : 'none';
+            document.getElementById('dateField').style.display = isAdmin ? 'block' : 'none';
+            document.getElementById('postSafety').value = 65;
+            document.getElementById('safetyValue').textContent = 65;
+            document.getElementById('postDate').value = '';
+
+            if (editApp) {
+                document.getElementById('editingAppId').value = editApp.id;
+                document.getElementById('postName').value = editApp.name || '';
+                document.getElementById('postMod').value = editApp.mod || '';
+                document.getElementById('postVersion').value = editApp.version || '';
+                document.getElementById('postSize').value = editApp.size || '';
+                document.getElementById('postDev').value = editApp.dev || '';
+                document.getElementById('postDate').value = editApp.updatedDate || '';
+                document.getElementById('postGooglePlay').value = editApp.googlePlay || '';
+                document.getElementById('postWhatsApp').value = editApp.whatsapp || '';
+                document.getElementById('postDesc').value = editApp.desc || '';
+                document.getElementById('postType').value = editApp.type || 'game';
+                document.getElementById('postSafety').value = editApp.safety || 65;
+                document.getElementById('safetyValue').textContent = editApp.safety || 65;
+                if (editApp.image && editApp.image.startsWith('data:')) { selectedImageBase64 = editApp.image; document.getElementById('imagePreview').src = editApp.image; document.getElementById('imagePreviewContainer').classList.remove('hidden'); }
+                else removeImage();
+                if (editApp.apkFiles && editApp.apkFiles.length > 0) {
+                    document.getElementById('apkUrlsContainer').innerHTML = editApp.apkFiles.map(apk => `<div class="apk-url-row"><input type="url" class="apk-url-input flex-1 p-4 rounded-2xl border border-gray-200 font-bold text-xs focus:border-[#22c55e] outline-none" value="${apk.url||''}" style="min-width:200px"><input type="text" class="apk-name-input w-32 p-4 rounded-2xl border border-gray-200 font-bold text-xs focus:border-[#22c55e] outline-none" value="${apk.name||''}"><button onclick="removeApkUrlRow(this)" class="text-red-500 p-2 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button></div>`).join('');
+                }
+            } else {
+                document.getElementById('editingAppId').value = '';
+                ['postName','postMod','postVersion','postSize','postDev','postDate','postGooglePlay','postWhatsApp','postDesc'].forEach(id => document.getElementById(id).value = '');
+                removeImage();
+            }
+            document.getElementById('postImageFile').value = '';
+            updatePostPanelTexts();
+            lucide.createIcons();
+        }
+
+        function closePostPanel() { document.getElementById('postPanel').classList.add('hidden'); selectedImageBase64 = null; }
+
+        function openDetails(id, isPending) {
+            selectedAppId = id;
+            selectedAppIsPending = isPending || false;
+            document.getElementById('detailsPanel').classList.remove('hidden');
+            renderDetailsContent();
+            document.getElementById('detailsPanel').scrollTop = 0;
+        }
+
+        function closeDetails() { selectedAppId = null; selectedAppIsPending = false; document.getElementById('detailsPanel').classList.add('hidden'); }
+
+        function testApk(appId, apkIndex, url) {
+            const app = (selectedAppIsPending ? pendingApps : apps).find(a => a.id === appId);
+            if (!app) return;
+            if (!app.testedApks) app.testedApks = [];
+            app.testedApks[apkIndex] = true;
+            database.ref('apps/' + appId + '/testedApks').set(app.testedApks);
+            window.open(url, '_blank');
+            setTimeout(() => renderDetailsContent(), 500);
+        }
+
+        function approveAppFromDetails(appId) {
+            if (!currentUser || !currentUser.isAdmin) return;
+            database.ref('apps/' + appId).update({ status: 'approved' })
+                .then(() => { pendingApps = pendingApps.filter(a => a.id !== appId); closeDetails(); renderApps(); alert(t('approvedSuccess')); })
+                .catch(() => alert('Erro'));
+        }
+
+        function rejectAppFromDetails(appId) {
+            if (!currentUser || !currentUser.isAdmin) return;
+            if (!confirm(t('rejectConfirm'))) return;
+            database.ref('apps/' + appId).remove()
+                .then(() => { pendingApps = pendingApps.filter(a => a.id !== appId); closeDetails(); renderApps(); })
+                .catch(() => alert('Erro'));
+        }
+
+        function renderDetailsContent() {
+            const appList = selectedAppIsPending ? pendingApps : apps;
+            const app = appList.find(a => a.id === selectedAppId);
+            if (!app) { closeDetails(); return; }
+            const content = document.getElementById('detailsContent');
+            const apkFiles = app.apkFiles || [];
+            const totalVotes = (app.votesUp || 0) + (app.votesDown || 0);
+            const upPercent = totalVotes > 0 ? Math.round((app.votesUp || 0) / totalVotes * 100) : 0;
+            const myVote = userVotes[app.id];
+            const safetyColor = (app.safety || 65) >= 80 ? '#22c55e' : (app.safety || 65) >= 50 ? '#eab308' : '#ef4444';
+            const isAdmin = currentUser && currentUser.isAdmin;
+            const isPending = app.status === 'pending';
+            const dateDisplay = app.updatedDate ? new Date(app.updatedDate + 'T00:00:00').toLocaleDateString('pt-BR') : 'N/A';
+
+            let adminSection = '';
+            if (isAdmin && isPending) {
+                const appStr = JSON.stringify(app).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                adminSection = `
+                    <div class="mt-4 p-5 rounded-[2rem] bg-orange-50 border-2 border-orange-300 shadow-sm">
+                        <p class="font-black text-xs text-orange-600 mb-3 flex items-center gap-2"><i data-lucide="shield-alert" class="w-4 h-4"></i> ${t('adminModeWarning')}</p>
+                        <div class="flex gap-2">
+                            <button onclick="closeDetails();openPostPanel(${appStr})" class="flex-1 py-3 bg-yellow-400 text-white rounded-2xl font-black text-xs uppercase"><i data-lucide="edit" class="w-3 h-3 inline mr-1"></i> ${t('btnEdit')}</button>
+                            <button onclick="approveAppFromDetails(${app.id})" class="flex-1 py-3 bg-[#22c55e] text-white rounded-2xl font-black text-xs uppercase"><i data-lucide="check" class="w-3 h-3 inline mr-1"></i> ${t('btnApprove')}</button>
+                            <button onclick="rejectAppFromDetails(${app.id})" class="flex-1 py-3 bg-red-500 text-white rounded-2xl font-black text-xs uppercase"><i data-lucide="x" class="w-3 h-3 inline mr-1"></i> ${t('btnReject')}</button>
+                        </div>
+                    </div>`;
+            } else if (isAdmin && !isPending) {
+                const appStr = JSON.stringify(app).replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+                adminSection = `
+                    <div class="flex gap-2 mt-4">
+                        <button onclick="closeDetails();openPostPanel(${appStr})" class="flex-1 py-3 bg-yellow-400 text-white rounded-2xl font-black text-xs uppercase"><i data-lucide="edit" class="w-3 h-3 inline mr-1"></i> ${t('btnEdit')}</button>
+                        <button onclick="if(confirm('${t('deleteConfirm')}')){database.ref('apps/'+${app.id}).remove().then(()=>{closeDetails();alert('Excluído!');});}" class="flex-1 py-3 bg-red-500 text-white rounded-2xl font-black text-xs uppercase"><i data-lucide="trash-2" class="w-3 h-3 inline mr-1"></i> ${t('btnDelete')}</button>
+                    </div>`;
+            }
+
+            content.innerHTML = `
+                <div class="mb-2">${isPending ? '<span class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full text-[10px] font-black uppercase border border-yellow-300">' + t('pendingLabel') + '</span>' : '<span class="px-3 py-1 bg-green-100 text-green-700 rounded-full text-[10px] font-black uppercase border border-green-300">' + t('approvedLabel') + '</span>'}</div>
+                <h2 class="text-2xl font-black italic leading-tight uppercase tracking-tighter mb-4 text-center desc-box">${app.name}</h2>
+                <div class="flex justify-center mb-6"><img src="${app.image || 'https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=200&h=200&fit=crop'}" class="w-48 h-48 object-cover rounded-[2rem] shadow-xl" onerror="this.src='https://images.unsplash.com/photo-1612287230202-1ff1d85d1bdf?w=200&h=200&fit=crop'"></div>
+                <div class="grid grid-cols-2 gap-3 mb-6">
+                    <div class="p-4 bg-gray-50 rounded-2xl"><p class="text-[9px] font-black uppercase opacity-40">${t('updated')}</p><p class="text-sm font-bold text-clamp">${dateDisplay}</p></div>
+                    <div class="p-4 bg-gray-50 rounded-2xl"><p class="text-[9px] font-black uppercase opacity-40">${t('version')}</p><p class="text-sm font-bold text-clamp">${app.version}</p></div>
+                    <div class="p-4 bg-gray-50 rounded-2xl"><p class="text-[9px] font-black uppercase opacity-40">${t('size')}</p><p class="text-sm font-bold text-clamp">${app.size}</p></div>
+                    <div class="p-4 bg-gray-50 rounded-2xl"><p class="text-[9px] font-black uppercase opacity-40">${t('dev')}</p><p class="text-sm font-bold text-clamp">${app.dev}</p></div>
+                </div>
+                ${app.googlePlay ? `<a href="${app.googlePlay}" target="_blank" rel="noopener" class="block w-full py-3 bg-blue-500 text-white rounded-2xl font-black text-xs uppercase text-center mt-2 truncate px-4">${t('googlePlayBtn')}</a>` : ''}
+                ${app.whatsapp ? `<a href="${app.whatsapp}" target="_blank" rel="noopener" class="block w-full py-3 bg-green-600 text-white rounded-2xl font-black text-xs uppercase text-center mt-2 truncate px-4">${t('whatsappBtn')}</a>` : ''}
+                
+                <div class="mt-4 p-5 rounded-[2rem] bg-white border border-gray-100 shadow-sm text-center">
+                    <div class="flex justify-center gap-4">
+                        <button onclick="voteApp(${app.id},'up')" class="px-6 py-3 rounded-2xl font-black text-xs uppercase ${myVote==='up'?'vote-btn-active-up':'bg-gray-100 text-gray-500'}"><i data-lucide="thumbs-up" class="w-4 h-4 inline mr-1"></i> ${t('voteGood')} (${app.votesUp||0})</button>
+                        <button onclick="voteApp(${app.id},'down')" class="px-6 py-3 rounded-2xl font-black text-xs uppercase ${myVote==='down'?'vote-btn-active-down':'bg-gray-100 text-gray-500'}"><i data-lucide="thumbs-down" class="w-4 h-4 inline mr-1"></i> ${t('voteBad')} (${app.votesDown||0})</button>
+                    </div>
+                    ${totalVotes > 0 ? `<p class="text-xs font-bold mt-3 opacity-50">${upPercent}% ${t('votesPercent')} (${totalVotes} ${t('totalVotes')})</p>` : ''}
+                </div>
+
+                <div class="mt-4 p-5 rounded-[2rem] bg-white border border-gray-100 shadow-sm"><h3 class="font-black text-xs uppercase text-[#22c55e] tracking-widest mb-2 italic">${t('aboutMod')}</h3><p class="text-sm font-bold opacity-70 desc-box">${app.mod}</p></div>
+                <div class="mt-4 p-5 rounded-[2rem] bg-white border border-gray-100 shadow-sm"><h3 class="font-black text-xs uppercase text-[#22c55e] tracking-widest mb-2 italic">${t('description')}</h3><p class="text-sm font-medium opacity-70 desc-box">${app.desc||t('noDescription')}</p></div>
+                
+                ${apkFiles.length > 0 ? `
+                <div class="mt-4 p-5 rounded-[2rem] bg-white border border-gray-100 shadow-sm">
+                    <h3 class="font-black text-xs uppercase text-[#22c55e] tracking-widest mb-3 italic">📦 ${t('apksAvailable')} (${apkFiles.length})</h3>
+                    ${apkFiles.map((apk, i) => {
+                        const tested = app.testedApks && app.testedApks[i];
+                        return `<div class="flex items-center justify-between p-3 bg-gray-50 rounded-xl mb-2 ${tested ? 'apk-tested' : 'apk-not-tested'}"><span class="text-xs font-bold truncate flex-1 mr-2">${apk.name} ${tested ? '✅' : ''}</span><div class="flex gap-2 flex-shrink-0">${isAdmin ? `<button onclick="testApk(${app.id},${i},'${apk.url.replace(/'/g, "\\'")}')" class="test-btn">${tested ? t('testedApk') : t('testApk')}</button>` : ''}<button onclick="window.open('${apk.url}','_blank')" class="px-3 py-1.5 bg-[#22c55e] text-white rounded-lg text-[10px] font-black uppercase">${t('downloadBtn')}</button></div></div>`;
+                    }).join('')}
+                    ${isAdmin && isPending ? `<p class="text-[10px] text-orange-500 font-bold mt-2">${t('testWarning')}</p>` : ''}
+                </div>` : ''}
+                
+                <div class="mt-4 p-5 rounded-[2rem] bg-white border-2 border-[#22c55e]/20 shadow-sm">
+                    <div class="flex items-center justify-between mb-3"><h3 class="font-black text-sm uppercase text-[#22c55e] italic">${t('safetyTitle')}</h3><span class="text-[10px] font-black bg-[#22c55e] text-white px-3 py-1 rounded-full">${app.safety||65}/100</span></div>
+                    <div class="safety-bar"><div class="safety-bar-fill" style="width:${app.safety||65}%;background-color:${safetyColor}"></div></div>
+                    <div class="grid grid-cols-2 gap-3 mt-4 text-[10px] font-bold opacity-60">
+                        ${t('securityItems').map((item, i) => `<div class="flex items-center gap-2"><i data-lucide="${['lock','activity','database','check'][i]}" class="w-3.5 h-3.5 ${['text-blue-500','text-purple-500','text-orange-500','text-green-500'][i]}"></i> ${item}</div>`).join('')}
+                    </div>
+                </div>
+                
+                <div class="ad-container"><p class="text-xs font-bold uppercase tracking-wider opacity-80 mb-2">${t('adTitle')}</p><p class="text-sm font-black">${t('adText')}</p></div>
+                ${adminSection}
+            `;
+            lucide.createIcons();
+        }
+
+        function voteApp(id, type) {
+            const app = apps.find(a => a.id === id) || pendingApps.find(a => a.id === id);
+            if (!app) return;
+            const pv = userVotes[id];
+            if (pv === 'up') app.votesUp = Math.max(0, (app.votesUp||0) - 1);
+            if (pv === 'down') app.votesDown = Math.max(0, (app.votesDown||0) - 1);
+            if (pv === type) delete userVotes[id];
+            else { userVotes[id] = type; if (type === 'up') app.votesUp = (app.votesUp||0) + 1; if (type === 'down') app.votesDown = (app.votesDown||0) + 1; }
+            database.ref('apps/' + id + '/votesUp').set(app.votesUp).catch(()=>{});
+            database.ref('apps/' + id + '/votesDown').set(app.votesDown).catch(()=>{});
+            saveLocalCache();
+            renderDetailsContent();
+        }
+
+        function openPanel(type) {
+            const panel = document.getElementById('systemPanel');
+            const title = document.getElementById('systemPanelTitle');
+            const content = document.getElementById('systemPanelContent');
+            panel.classList.remove('hidden');
+            title.textContent = 'Painel';
+
+            if (type === 'notifications') {
+                content.innerHTML = notifications.length === 0 ? `<p class="text-center opacity-40 font-bold py-8">${t('noNotifications')}</p>` : notifications.map(n => `<div class="p-6 bg-white rounded-3xl border border-gray-100 relative">${currentUser&&currentUser.isAdmin?`<button onclick="deleteNotification(${n.id})" class="absolute top-3 right-3 text-red-400 p-1"><i data-lucide="x" class="w-4 h-4"></i></button>`:''}<h4 class="font-black text-sm italic">${n.title}</h4><p class="text-xs opacity-50 mt-2 desc-box">${n.message}</p><p class="text-[10px] opacity-30 mt-2">${n.date}</p></div>`).join('');
+            } else if (type === 'settings') {
+                content.innerHTML = `
+                    <div class="space-y-4">
+                        <div class="p-6 bg-white rounded-3xl border border-gray-100 flex justify-between items-center cursor-pointer" onclick="toggleDarkMode()">
+                            <div><span class="font-black italic">${t('darkModeLabel')}</span><p class="text-xs opacity-50">${t('darkModeDesc')}</p></div>
+                            <div class="w-12 h-6 ${darkMode?'bg-[#22c55e]':'bg-gray-300'} rounded-full relative"><div class="w-5 h-5 bg-white rounded-full absolute top-0.5 ${darkMode?'right-0.5':'left-0.5'} shadow transition-all"></div></div>
+                        </div>
+                        <div class="p-6 bg-white rounded-3xl border border-gray-100">
+                            <span class="font-black italic block mb-3">${t('languageLabel')}</span>
+                            <div class="flex gap-2">
+                                <button onclick="switchLang('pt')" class="flex-1 py-3 rounded-xl font-black text-xs uppercase ${currentLang==='pt'?'bg-[#22c55e] text-white':'bg-gray-100'}">🇧🇷 Português</button>
+                                <button onclick="switchLang('en')" class="flex-1 py-3 rounded-xl font-black text-xs uppercase ${currentLang==='en'?'bg-[#22c55e] text-white':'bg-gray-100'}">🇺🇸 English</button>
+                            </div>
+                        </div>
+                        <div class="p-6 bg-white rounded-3xl border border-gray-100">
+                            <p class="font-black text-sm mb-2">${t('firebaseStatus')}</p>
+                            <p class="text-xs opacity-50">Status: <span class="${firebaseConnected?'text-green-500':'text-red-500'} font-bold">${firebaseConnected?'🟢 '+t('synced'):'🔴 '+t('offline')}</span></p>
+                        </div>
+                    </div>`;
+            } else if (type === 'support') {
+                content.innerHTML = `<div class="p-6 bg-white rounded-3xl border"><textarea id="supportMessage" rows="3" class="w-full p-4 rounded-2xl border border-gray-200 font-bold text-sm" placeholder="${t('supportPlaceholder')}"></textarea><button onclick="sendSupportMessage()" class="mt-3 w-full py-4 bg-[#22c55e] text-white font-black text-sm uppercase rounded-2xl">${t('supportSend')}</button></div>`;
+            } else if (type === 'about') {
+                content.innerHTML = `<div class="text-center py-6"><h3 class="text-2xl font-black uppercase italic desc-box">${siteConfig.siteName}</h3><p class="text-xs opacity-50 mt-4 desc-box">${t('aboutText')}</p></div>`;
+            }
+            lucide.createIcons();
+        }
+
+        function openAdminSupport() {
+            let html = '<div class="space-y-3"><h3 class="font-black text-sm mb-4">' + t('btnSupport') + '</h3>';
+            html += supportMessages.length === 0 ? '<p class="text-xs opacity-50">' + t('noNotifications') + '</p>' : supportMessages.map((msg,i) => `<div class="p-4 bg-white rounded-2xl border"><p class="text-xs opacity-50">${msg.date}</p><p class="text-sm font-bold desc-box">${msg.message}</p><p class="text-xs opacity-40">De: ${msg.email||'Anônimo'}</p><button onclick="deleteSupportMessage(${i})" class="text-red-500 text-xs font-bold mt-2">${t('btnDelete')}</button></div>`).join('');
+            html += '</div>';
+            document.getElementById('systemPanelTitle').textContent = t('btnSupport');
+            document.getElementById('systemPanelContent').innerHTML = html;
+            document.getElementById('systemPanel').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function deleteSupportMessage(i) { supportMessages.splice(i,1); database.ref('support').set(supportMessages).catch(()=>{}); openAdminSupport(); }
+        function sendSupportMessage() {
+            const msg = document.getElementById('supportMessage').value.trim();
+            if (!msg) { alert(t('fillFields')); return; }
+            database.ref('support/' + Date.now()).set({ id: Date.now(), email: 'Anônimo', message: msg, date: new Date().toLocaleString('pt-BR') }).then(() => alert('✅ Enviado!')).catch(() => alert('Erro'));
+            closeSystemPanel();
+        }
+        function submitNotification() {
+            const ttl = document.getElementById('notifTitle').value.trim(), msg = document.getElementById('notifMessage').value.trim();
+            if (!ttl||!msg) { alert(t('fillFields')); return; }
+            database.ref('notifications/' + Date.now()).set({ id: Date.now(), title: ttl, message: msg, date: new Date().toLocaleString('pt-BR') }).then(() => { if ('Notification' in window && Notification.permission === 'granted') new Notification(ttl, { body: msg }); alert('✅ Enviado!'); }).catch(() => alert('Erro'));
+            closeNotificationPostPanel();
+        }
+        function deleteNotification(id) { if(confirm('Excluir?')) database.ref('notifications/'+id).remove().catch(()=>{}); }
+        function openNotificationPostPanel() {
+            document.getElementById('notificationPostPanel').classList.remove('hidden');
+            document.getElementById('notifPanelTitle').textContent = t('notifPanelTitle');
+            document.getElementById('labelNotifTitle').textContent = t('labelNotifTitle');
+            document.getElementById('labelNotifMsg').textContent = t('labelNotifMsg');
+            document.getElementById('btnSendNotif').textContent = t('btnSendNotif');
+            lucide.createIcons();
+        }
+        function closeNotificationPostPanel() { document.getElementById('notificationPostPanel').classList.add('hidden'); }
+        function openAdminsPanel() {
+            document.getElementById('adminsPanel').classList.remove('hidden');
+            document.getElementById('adminsPanelTitle').textContent = t('adminsPanelTitle');
+            document.getElementById('addAdminTitle').textContent = t('addAdminTitle');
+            document.getElementById('btnAddAdmin').textContent = t('btnAddAdmin');
+            document.getElementById('currentAdminsTitle').textContent = t('currentAdminsTitle');
+            renderAdminsList();
+            lucide.createIcons();
+        }
+        function closeAdminsPanel() { document.getElementById('adminsPanel').classList.add('hidden'); }
+        function renderAdminsList() {
+            document.getElementById('adminsList').innerHTML = adminUsers.length === 0 ? '<p class="text-xs opacity-50">Nenhum admin.</p>' : adminUsers.map((a,i) => `<div class="flex items-center justify-between p-3 bg-white rounded-xl mb-2"><div class="min-w-0 flex-1"><p class="font-bold text-sm truncate">${a.email}</p><p class="text-xs opacity-50">Senha: ${a.password}</p></div><button onclick="removeAdmin(${i})" class="text-red-500 p-2 flex-shrink-0"><i data-lucide="user-x" class="w-4 h-4"></i></button></div>`).join('');
+            lucide.createIcons();
+        }
+        function addAdmin() {
+            const e = document.getElementById('newAdminEmail').value.trim(), p = document.getElementById('newAdminPassword').value.trim();
+            if (!e||!p||p.length<6) { alert(t('fillFields')); return; }
+            adminUsers.push({ email: e, password: p, createdAt: new Date().toLocaleDateString('pt-BR') });
+            database.ref('settings/admins').set(adminUsers).then(() => { renderAdminsList(); alert('✅ Admin adicionado!'); }).catch(() => alert('Erro'));
+        }
+        function removeAdmin(i) { if(confirm('Remover?')){ adminUsers.splice(i,1); database.ref('settings/admins').set(adminUsers).catch(()=>{}); renderAdminsList(); } }
+        function openAllUsersPanel() {
+            if (!currentUser||currentUser.email!==ADMIN_EMAIL) { alert('Acesso negado.'); return; }
+            document.getElementById('usersPanel').classList.remove('hidden');
+            const all = [{ email: ADMIN_EMAIL, password: ADMIN_PASSWORD, type: t('profileAdminPrincipal'), createdAt: 'Sistema' }, ...adminUsers.map(a=>({...a,type:t('profileAdmin')})), ...allUsers.map(u=>({...u,type:t('profileMember')}))];
+            document.getElementById('allUsersList').innerHTML = all.map(u => `<div class="p-4 bg-white rounded-2xl border mb-2"><span class="text-xs font-black px-2 py-1 rounded-full border uppercase ${u.type===t('profileAdminPrincipal')?'text-red-500 bg-red-50':u.type===t('profileAdmin')?'text-purple-500 bg-purple-50':'text-blue-500 bg-blue-50'}">${u.type}</span><div class="grid grid-cols-2 gap-2 mt-2"><div class="p-3 bg-gray-50 rounded-xl"><p class="text-[9px] opacity-40">📧 Email</p><p class="text-xs font-bold truncate">${u.email}</p></div><div class="p-3 bg-gray-50 rounded-xl"><p class="text-[9px] opacity-40">🔑 Senha</p><p class="text-xs font-bold">${u.password}</p></div></div>${u.type!==t('profileAdminPrincipal')?`<button onclick="deleteUserAccount('${u.email}','${u.type}')" class="mt-2 w-full py-2 bg-red-50 text-red-500 rounded-xl text-xs font-bold">${t('btnDelete')}</button>`:''}</div>`).join('');
+            lucide.createIcons();
+        }
+        function closeUsersPanel() { document.getElementById('usersPanel').classList.add('hidden'); }
+        function deleteUserAccount(email, type) {
+            if (!confirm('Remover?')) return;
+            if (type===t('profileAdmin')) { adminUsers = adminUsers.filter(a=>a.email!==email); database.ref('settings/admins').set(adminUsers).catch(()=>{}); }
+            else { allUsers = allUsers.filter(u=>u.email!==email); database.ref('users').set(allUsers).catch(()=>{}); }
+            openAllUsersPanel();
+        }
+        function toggleDarkMode() { darkMode=!darkMode; saveLocalCache(); applyTheme(); openPanel('settings'); }
+        function closeSystemPanel() { document.getElementById('systemPanel').classList.add('hidden'); }
+        function handleSearch() { searchQuery = document.getElementById('searchInput').value; renderApps(); }
+    </script>
+</body>
+</html>
